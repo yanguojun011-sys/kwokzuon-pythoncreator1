@@ -1,3 +1,4 @@
+import json
 
 import os
 from openai import OpenAI
@@ -15,6 +16,33 @@ forklifts = [
 ]
 
 conversaton_history =[]
+def calculate_rent(brand,months):
+    for forklift in forklifts:
+        if forklift["brand"].lower() == brand.lower():
+            return forklift["monthly_rent"] * months
+
+    return None
+tools = [
+     {
+        "type": "function",
+        "function": {
+            "name": "calculate_rent",
+            "description": "Caluculate total forklift rental cost in VND",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "brand": {
+                        "type": "string"
+                    },
+                    "months": {
+                        "type": "integer"
+                    }
+                },
+                "required": ["brand","months"]
+            }
+        }
+    }
+]
 while True:
     question = input("ask fleetbridge ai:")
 
@@ -40,8 +68,11 @@ while True:
 
     response = client.chat.completions.create(
             model= "gemini-3.5-flash-lite",
-            messages=conversaton_history
+            messages=conversaton_history,
+            tools=tools,
+            tool_choice="auto"
             )
+    
     answer = response.choices[0].message.content
 
     conversaton_history.append({
@@ -50,4 +81,4 @@ while True:
     })    
 
     print(answer)
-    
+
